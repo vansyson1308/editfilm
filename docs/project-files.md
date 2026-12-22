@@ -8,7 +8,7 @@ writing them is `crates/format` (`filmagic-format`); the engine's `file.*` comma
 ```json
 {
   "format": "filmcraft.project",
-  "schema_version": 17,
+  "schema_version": 18,
   "generator": "Filmagic 0.12.0",
   "project": { "name": "…", "settings": { … }, "root": { … }, "items": { … }, "next_id": 48 },
   "view": { "open_sequences": [21, 50], "active_sequence": 50, "sequences": { "21": { "pps": 40.0, "scroll": 0.0, … } } }
@@ -57,6 +57,7 @@ writing them is `crates/format` (`filmagic-format`); the engine's `file.*` comma
 | 15 | Project notes | Project notes default empty; no-op step |
 | 16 | Marker and custom colors | Marker authors, custom marker/clip colors and named project palettes; existing presets remain unchanged and new fields default empty; no-op step |
 | 17 | Marker URLs | Marker URLs default empty; older builds refuse v17 instead of silently discarding saved URLs; no-op step |
+| 18 | Editorial notebook | `project.editorial` (brief, observations, moments, plan, versions, reviews) is absent until `editorial.begin`; older builds refuse v18 instead of silently discarding it; no-op step |
 
 ### Migrations
 
@@ -477,3 +478,15 @@ Markers may store an optional `url` independently of their name and notes. Older
 load with an empty URL. Schema v17 prevents older builds from silently dropping links
 on save. Changing marker type retains the address. Project loading never opens it; the
 Edit Marker dialog offers explicit HTTP(S) browser opening for Web Link markers.
+
+## Editorial notebook (schema v18)
+
+`project.editorial` holds what the `editorial.*` commands write: the brief, observations about the
+footage, moments, the plan, the versions built from it and their reviews
+([editorial.md](editorial.md)). It contains text, project ids and exact times, never media, frames
+or anything that identifies a person beyond the words somebody typed. Rendering does not read it.
+
+Writing it changes the project (it is saved, auto-saved and recovered like any other change) but
+makes no undo step, and undo and redo leave it as it is: undoing a cut does not forget what is known
+about the footage. The clips and sequences a version names may have been removed since; readers look
+them up and report them missing. New ids stay past every id the notebook mentions.

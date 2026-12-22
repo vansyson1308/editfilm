@@ -477,3 +477,53 @@ fn an_exhausted_id_space_is_refused_on_load() {
     p.next_id = Project::MAX_NEXT_ID;
     assert_eq!(decode(&encode(&p, false)).unwrap().project.next_id, Project::MAX_NEXT_ID, "the last usable next_id still opens");
 }
+
+/// Schema 17 (before the editorial notebook): no notebook, and one written now comes back whole.
+#[test]
+fn v17_minimal_loads_without_an_editorial_notebook() {
+    use filmagic_project::editorial::{Brief, Built, Editorial, Moment, Plan, Span, Standing, Verdict, Version};
+    let l = decode(&fixture("v17-minimal.fcproj")).unwrap();
+    assert_eq!(l.schema_version, 17);
+    assert!(l.migrated());
+    let mut p = l.project;
+    assert_eq!(p.name, "Before The Notebook");
+    assert_eq!(p.notes, "ask about the bicycle");
+    assert!(p.editorial.is_none());
+    assert!(!String::from_utf8(encode(&p, true)).unwrap().contains("editorial"), "a project without a notebook does not mention one");
+    let mut e = Editorial { brief: Some(Brief { request: "giữ cảm giác đời thường".into(), ..Default::default() }), ..Default::default() };
+    let id = e.fresh("m");
+    e.moments.push(Moment {
+        id,
+        title: "the first ride".into(),
+        item: ItemId(900),
+        span: Span::new(Tick(5), Tick(9)),
+        stamp: u64::MAX,
+        standing: Standing::Essential,
+        protect: None,
+        meaning: String::new(),
+        flaws: vec!["shaky".into()],
+        tags: vec![],
+        group: None,
+        evidence: vec![],
+    });
+    e.versions.push(Version {
+        id: "v1".into(),
+        name: "First".into(),
+        sequence: ItemId(901),
+        plan: std::sync::Arc::new(Plan::default()),
+        brief_revision: 1,
+        parent: None,
+        hypothesis: String::new(),
+        feedback: String::new(),
+        built: [("s1".to_string(), vec![Built { clip: ClipId(977), print: 3 }])].into(),
+        tracks: Default::default(),
+        verdict: Verdict::Keeper,
+        exports: vec![],
+    });
+    p.editorial = Some(e.into());
+    let again = decode(&encode(&p, false)).unwrap();
+    assert_eq!(again.schema_version, SCHEMA_VERSION);
+    assert_eq!(again.project.editorial, p.editorial);
+    // a version names clips and a sequence that may be gone: no new id may repeat them
+    assert_eq!(again.project.next_id, 978);
+}

@@ -10,6 +10,7 @@
 #![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable))]
 
 pub mod caption;
+pub mod editorial;
 pub mod effect;
 pub mod essential;
 pub mod find;
@@ -121,6 +122,10 @@ pub struct Project {
     /// instructions for whoever opens it next, frame numbers and the like. Schema v15.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub notes: String,
+    /// The editorial notebook (`editorial.*` commands): brief, observations, moments, plan,
+    /// versions and reviews. Shared (`Arc`) so undo snapshots don't copy it. Schema v18.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub editorial: Option<std::sync::Arc<editorial::Editorial>>,
 }
 
 impl Default for Project {
@@ -150,6 +155,7 @@ impl Project {
             source_graphics: BTreeMap::new(),
             narrations: BTreeMap::new(),
             notes: String::new(),
+            editorial: None,
         }
     }
 
@@ -179,6 +185,7 @@ impl Project {
         self.search_bins.iter().for_each(|b| see(b.id.0));
         // deleting an item leaves these entries behind: a new item taking that id would inherit them
         self.transcripts.keys().chain(self.source_graphics.keys()).chain(self.narrations.keys()).for_each(|i| see(i.0));
+        self.editorial.iter().flat_map(|e| e.ids()).for_each(&mut see);
         // `lut.import` names LUTs `lut<id>`
         self.luts.iter().filter_map(|l| l.id.strip_prefix("lut")?.parse().ok()).for_each(&mut see);
         fn mixer(m: &MixerStrip) -> impl Iterator<Item = u64> + '_ {
