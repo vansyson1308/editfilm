@@ -26,6 +26,46 @@ pub(crate) struct Topic {
 
 pub(crate) const TOPICS: &[Topic] = &[
     Topic {
+        id: "make-a-film",
+        goal: "edit footage into a film with a purpose (family, travel, wedding, interview, documentary, product, vlog, event)",
+        words: "make edit video film movie footage clips story creative family wedding travel trip vlog documentary interview podcast product demo event recap birthday memory emotional cinematic beautiful natural warm nice good turn into dung phim gia dinh ky niem du lich dam cuoi cam xuc doi thuong",
+        steps: &[
+            ("editorial.begin", r#"{"request":"<the person's own words>","genres":["family"]}"#, "write down what was asked, before touching the timeline"),
+            ("editorial.inspect", r#"{}"#, "an overview of all footage; then look at it with story.board"),
+            (
+                "editorial.annotate",
+                r#"{"observations":[{"item":…,"fromSeconds":…,"toSeconds":…,"text":"…","basis":"frames"}]}"#,
+                "what is there, and how you know",
+            ),
+            (
+                "editorial.moments",
+                r#"{"add":[{"title":"…","item":…,"fromSeconds":…,"toSeconds":…,"standing":"essential","protect":true}]}"#,
+                "what matters, and what no plan may lose",
+            ),
+            ("editorial.plan", r#"{"set":{"premise":"…","beats":[…],"shots":[…]}}"#, "the film as decisions, each with its reason"),
+            ("editorial.apply", r#"{}"#, "build it as a sequence of its own, in one undo step"),
+            ("editorial.review", r#"{}"#, "look at it as a viewer, an editor, a sound designer… then editorial.revise"),
+        ],
+        prefer: None,
+        tips: "every reply says what to do next; editorial.playbook has the craft, by genre. A precise edit (trim this, mute that) needs none of it",
+    },
+    Topic {
+        id: "revise-a-cut",
+        goal: "change an edit after feedback (less cheesy, slower, quieter ending, keep the original sound)",
+        words: "feedback revise revision change improve again less more cheesy slower faster calmer quieter shorter longer natural keep original sound remove music notes comments sua lai bot nhanh cham giu am thanh goc",
+        steps: &[
+            ("editorial.brief", r#"{"direction":"<the person's own words>"}"#, "what the words mean for the film, and which decisions they touch"),
+            (
+                "editorial.revise",
+                r#"{"feedback":"…","hypothesis":"…","patch":[{"op":"remove","id":"…"}]}"#,
+                "change only that; the rest keeps its clips, hand edits included",
+            ),
+            ("editorial.compare", r#"{}"#, "what differs, and which version is stronger"),
+        ],
+        prefer: None,
+        tips: "for a sequence that was not built with editorial.apply: story.shadowCut keeps the old version, then edit the copy",
+    },
+    Topic {
         id: "same-look-many-clips",
         goal: "apply the same colour grade, effects or look to many clips",
         words: "copy paste attributes grade color colour lumetri effect settings several all clips match batch same",
@@ -107,7 +147,7 @@ pub(crate) const TOPICS: &[Topic] = &[
             ("assets.buildPack", r#"{"from":"<folder>","license":"…","install":true}"#, "a pack from your own memes"),
         ],
         prefer: None,
-        tips: "recipes.describe {\"recipe\":\"comedy-meme\"} lists every option",
+        tips: "recipes.describe {\"recipe\":\"comedy-meme\"} lists every option. When the footage is funny by itself, its pause and its reaction are the joke: topic make-a-film",
     },
     Topic {
         id: "slow-motion",

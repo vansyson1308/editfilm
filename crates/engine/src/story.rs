@@ -531,6 +531,14 @@ fn transition_at(q: &Sequence, t: Tick, out: Option<ClipId>, inc: Option<ClipId>
         .map(|x| (x.effect.effect.clone(), x.start, x.end()))
 }
 
+/// How the cut from `before` to `after` is made: how its sound changes ([`split_state`]) and the
+/// effect id of the transition it sits in.
+pub(crate) fn cut_manner(q: &Sequence, before: &Shot, after: &Shot) -> (Option<&'static str>, Option<String>) {
+    let half = Tick(q.frame_rate().frame_duration().0 / 2);
+    let split = split_state(q, sound_carrier(q, before.clip), sound_carrier(q, after.clip), after.start, half);
+    (split, transition_at(q, after.start, before.clip, after.clip).map(|x| x.0))
+}
+
 /// A caller's 0…1 judgement under `key`, if given.
 fn judgement(p: &Value, key: &str, cmd: &str) -> Result<Option<f64>> {
     match p.get(key) {
@@ -1327,9 +1335,11 @@ fn board(s: &mut Session, p: &Value) -> Result<Value> {
     let labels = flag_p(p, "labels", true, CMD)?;
     let step = dense_step_p(p, CMD)?;
     let mut source = None;
+    let mut seen = s.state.active_sequence.map(|q| (q, Tick::ZERO, s.active_sequence().map_or(Tick::ZERO, Sequence::duration)));
     let (cells, truncated, par, of) = match item_p(p, "item") {
         Some(item) => {
             let (mut c, par, span) = item_cells(s, p, item, width, count_p(p, "count", 12, 1..=96, CMD)?, columns, step)?;
+            seen = Some((item, span.0, span.1));
             source = mark_source_cuts(s, item, span, &mut c).map(|x| (item, x));
             (c, false, par, "item")
         }
@@ -1364,6 +1374,10 @@ fn board(s: &mut Session, p: &Value) -> Result<Value> {
     });
     if let Some(step) = step {
         out["step"] = json!(round3(step.seconds()));
+    }
+    // the notebook remembers what was laid out to be looked at (editorial coverage)
+    if let Some((item, from, to)) = seen {
+        crate::editorial::looked(s, item, from, to, laid.len());
     }
     if let Some((item, (cuts, complete, job))) = source {
         // cells after a cut inside the source are labelled "| CUT" and carry `cutBefore`

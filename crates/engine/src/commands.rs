@@ -102,6 +102,14 @@ const KEYWORDS: &[(&str, &str)] = &[
     ("effects.setParam", "set change effect parameter value on one clip or many clips at once (clips)"),
     ("effects.apply", "add effect to many clips at once (clips)"),
     ("lumetri.applyPreset", "colour color grade look preset on many clips at once (clips)"),
+    ("editorial.begin", "make a film video movie from footage; creative brief story intention taste family travel wedding interview"),
+    ("editorial.moments", "selects best moments ratings favourites protect"),
+    ("editorial.plan", "story structure paper edit shot list storyboard assembly decisions"),
+    ("editorial.apply", "assemble rough cut build edit from plan"),
+    ("editorial.review", "critique feedback notes quality check is it good"),
+    ("editorial.revise", "change after feedback notes improve second version"),
+    ("editorial.compare", "versions alternatives a/b which is better"),
+    ("editorial.status", "resume continue where was I progress next step"),
 ];
 
 /// The search keywords of command `id`, if it has any.
@@ -4485,6 +4493,7 @@ fn build() -> Vec<CommandSpec> {
     v.extend(crate::paste_media::commands());
     v.extend(crate::assets::commands());
     v.extend(crate::recipes::commands());
+    v.extend(crate::editorial::commands());
     // Edit ▸ Label ▸ <colour>, Paste Attributes, subclips, Video / Audio Options, Replace With Clip…
     // and their menu order
     crate::clip_ops::apply_layout(&mut v);

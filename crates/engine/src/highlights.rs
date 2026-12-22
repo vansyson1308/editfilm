@@ -196,7 +196,7 @@ fn hash(parts: &[&[u8]]) -> u64 {
 }
 
 /// What identifies an item's media: its reference, and for a file its size and modification time.
-fn media_stamp(s: &Session, item: ItemId) -> Vec<u8> {
+pub(crate) fn media_stamp(s: &Session, item: ItemId) -> Vec<u8> {
     let Some((root, media, _)) = s.project.resolve_media(item) else { return Vec::new() };
     let mut out = serde_json::to_vec(&(root.0, &media.media)).unwrap_or_default();
     if let filmagic_project::MediaRef::File { path } = &media.media
@@ -210,10 +210,10 @@ fn media_stamp(s: &Session, item: ItemId) -> Vec<u8> {
     out
 }
 
-type Sound = Box<dyn Fn(i64, usize) -> Option<Vec<f32>> + Send>;
-type Picture = Box<dyn Fn(Tick) -> Option<Vec<u8>> + Send>;
+pub(crate) type Sound = Box<dyn Fn(i64, usize) -> Option<Vec<f32>> + Send>;
+pub(crate) type Picture = Box<dyn Fn(Tick) -> Option<Vec<u8>> + Send>;
 
-fn mono(ch: &[Vec<f32>], n: usize) -> Vec<f32> {
+pub(crate) fn mono(ch: &[Vec<f32>], n: usize) -> Vec<f32> {
     let k = ch.len().max(1) as f32;
     (0..n).map(|i| ch.iter().map(|c| c.get(i).copied().unwrap_or(0.0)).sum::<f32>() / k).collect()
 }
@@ -285,7 +285,7 @@ fn clip_readers(s: &Session, clip: ClipId, picture: bool) -> Result<(TrackItem, 
 }
 
 /// Readers of a project item's media, in media time.
-fn item_readers(s: &Session, item: ItemId, picture: bool) -> Result<(Tick, Tick, FrameRate, Option<Sound>, Option<Picture>, Vec<u8>)> {
+pub(crate) fn item_readers(s: &Session, item: ItemId, picture: bool) -> Result<(Tick, Tick, FrameRate, Option<Sound>, Option<Picture>, Vec<u8>)> {
     let pi = s.project.item(item).ok_or_else(|| bad(CMD, format!("no project item {}", item.0)))?;
     let src = s.source(item).ok_or_else(|| bad(CMD, format!("`{}` has no media to analyse", pi.name)))?;
     let info = src.info().clone();

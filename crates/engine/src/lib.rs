@@ -22,6 +22,7 @@ pub mod commands;
 pub mod control_file;
 pub mod demo;
 pub mod doc_path;
+pub mod editorial;
 pub mod essential_sound;
 pub mod export_tools;
 pub mod graphic_templates;
@@ -532,6 +533,8 @@ pub struct Session {
     pub sports_reports: std::collections::BTreeMap<u64, Value>,
     /// `story.highlights`: running jobs, finished results and the cue cache.
     pub highlights: highlights::State,
+    /// `editorial.inspect` and `editorial.music`: running jobs and what was measured.
+    pub editorial: editorial::State,
     /// `recipes.run`: drafts built from finished analysis jobs.
     pub recipes: recipes::State,
     /// Cuts found inside source files, per media item ([`source_cuts`]).
@@ -680,6 +683,7 @@ impl Session {
             sports_jobs: Vec::new(),
             sports_reports: Default::default(),
             highlights: Default::default(),
+            editorial: Default::default(),
             recipes: Default::default(),
             source_cuts: Default::default(),
             job_ids: 0,
@@ -802,6 +806,7 @@ impl Session {
         scene_detect::poll(self);
         sports::poll(self);
         highlights::poll(self);
+        editorial::poll(self);
         export_tools::pump_queue(self, false);
         panels::log_jobs(self);
         // a finished cut finder leaves the job list once the Events panel has had it
@@ -1200,7 +1205,8 @@ impl Session {
             n += 1;
         }
         if let Some(prev) = earliest {
-            self.project = prev;
+            let cur = std::mem::replace(&mut self.project, prev);
+            self.carry_notebook(&cur);
             self.history.merge_key = None;
             self.fix_state();
             self.bump();
@@ -1251,8 +1257,11 @@ impl Session {
         let (label, prev, origin) = self.history.undo.pop()?;
         self.history.merge_key = None;
         let cur = std::mem::replace(&mut self.project, prev);
+        self.carry_notebook(&cur);
+        let shown = self.state.active_sequence;
         self.history.redo.push((label.clone(), cur, origin));
         self.fix_state();
+        editorial::show_a_version(self, shown);
         self.bump();
         Some(label)
     }
@@ -1261,10 +1270,43 @@ impl Session {
         let (label, next, origin) = self.history.redo.pop()?;
         self.history.merge_key = None;
         let cur = std::mem::replace(&mut self.project, next);
-        self.history.undo.push((label.clone(), cur, origin));
+        self.carry_notebook(&cur);
+        self.history.undo.push((label.clone(), cur.clone(), origin));
         self.fix_state();
+        editorial::show_the_redone(self, &cur);
         self.bump();
         Some(label)
+    }
+
+    /// The editorial notebook is no part of the undo history: whatever snapshot undo, redo or a
+    /// cancelled gesture brings back gets the notebook as `cur` has it, and keeps handing out ids
+    /// past those `cur` used (a version names its sequence by id: a later sequence must not take
+    /// the id of an undone one). Projects without a notebook are restored untouched.
+    fn carry_notebook(&mut self, cur: &Project) {
+        let same = match (&self.project.editorial, &cur.editorial) {
+            (Some(a), Some(b)) => Arc::ptr_eq(a, b) && self.project.next_id >= cur.next_id,
+            (None, None) => true,
+            _ => false,
+        };
+        if !same {
+            let mut p = (*self.project).clone();
+            p.editorial = cur.editorial.clone();
+            p.next_id = p.next_id.max(cur.next_id);
+            self.project = Arc::new(p);
+        }
+    }
+
+    /// Write in the editorial notebook. Not an edit: the project changes (and is saved), the undo
+    /// history does not. Nothing is written when `f` fails.
+    pub(crate) fn note<R>(&mut self, f: impl FnOnce(&mut filmagic_project::editorial::Editorial) -> Result<R>) -> Result<R> {
+        let mut e = self.project.editorial.as_deref().cloned().unwrap_or_default();
+        let r = f(&mut e)?;
+        e.revision = e.revision.saturating_add(1);
+        let mut p = (*self.project).clone();
+        p.editorial = Some(Arc::new(e));
+        self.project = Arc::new(p);
+        self.bump();
+        Ok(r)
     }
 
     /// Drop dangling references after undo/redo/delete.

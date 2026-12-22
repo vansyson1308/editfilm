@@ -212,7 +212,7 @@ fn noise(seed: &mut u32) -> f32 {
 }
 
 /// Quiet noise, with a click at each of `clicks` and crowd-like noise over each of `swells`.
-fn rally_sound(seconds: f64, clicks: &[f64], swells: &[(f64, f64)]) -> Vec<f32> {
+pub(crate) fn rally_sound(seconds: f64, clicks: &[f64], swells: &[(f64, f64)]) -> Vec<f32> {
     let n = (seconds * f64::from(SR)) as usize;
     let mut seed = 0x9e37_79b9u32;
     let mut x: Vec<f32> = (0..n).map(|_| 0.003 * noise(&mut seed)).collect();
@@ -234,7 +234,7 @@ fn rally_sound(seconds: f64, clicks: &[f64], swells: &[(f64, f64)]) -> Vec<f32> 
 }
 
 /// A voice-like sound over `[a, b)`: harmonics of 140 Hz swelling at a syllable rate of 4 Hz.
-fn voice(x: &mut [f32], a: f64, b: f64) {
+pub(crate) fn voice(x: &mut [f32], a: f64, b: f64) {
     for (i, v) in x.iter_mut().enumerate() {
         let t = i as f64 / f64::from(SR);
         if t >= a && t < b {
@@ -245,14 +245,14 @@ fn voice(x: &mut [f32], a: f64, b: f64) {
     }
 }
 
-fn wav(path: &Path, x: &[f32]) {
+pub(crate) fn wav(path: &Path, x: &[f32]) {
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     std::fs::write(path, filmagic_media::wav::write_wav16(x, 1, SR)).unwrap();
 }
 
 /// A movie (ProRes + PCM, written by our own encoder) of `sound`, with a white square crossing a
 /// dark frame during each of `moving` (seconds).
-fn movie(dir: &Path, name: &str, sound: &[f32], moving: &[(f64, f64)]) -> PathBuf {
+pub(crate) fn movie(dir: &Path, name: &str, sound: &[f32], moving: &[(f64, f64)]) -> PathBuf {
     movie_sized(dir, name, sound, moving, (W, H))
 }
 
@@ -312,7 +312,7 @@ fn session(data: &Path) -> Session {
     s
 }
 
-fn import(s: &mut Session, p: &Path) -> u64 {
+pub(crate) fn import(s: &mut Session, p: &Path) -> u64 {
     s.execute("file.import", json!({"paths": [p.to_string_lossy()]})).unwrap()["items"][0].as_u64().unwrap()
 }
 
@@ -447,7 +447,7 @@ fn a_sports_recipe_without_wait_runs_as_a_job_then_builds_once() {
 }
 
 /// A pack of one's own files: a music bed, a boom, a meme.
-fn own_pack(s: &mut Session, root: &Path) {
+pub(crate) fn own_pack(s: &mut Session, root: &Path) {
     let f = root.join("Mine");
     let mut seed = 7u32;
     let bed: Vec<f32> = (0..(50 * SR) as usize).map(|i| 0.1 * (i as f32 * 0.01).sin() + 0.01 * noise(&mut seed)).collect();
