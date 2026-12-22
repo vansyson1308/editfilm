@@ -1,5 +1,7 @@
 use super::*;
 
+mod editorial;
+
 #[test]
 fn render_scale_zero_means_no_limit() {
     assert_eq!(render_scale(0, 1920, 1080), 1.0);
@@ -166,7 +168,7 @@ async fn strict_arguments_and_parse_errors() {
     assert_eq!(r["result"]["content"][0]["type"], "image", "{r}");
 }
 
-/// `filmagic://document` and `filmagic://commands` are listed and readable as JSON.
+/// The project and the catalog are listed and readable as JSON.
 #[tokio::test(flavor = "multi_thread")]
 async fn resources_document_and_commands() {
     let mut c = Client::start(demo());
@@ -175,7 +177,7 @@ async fn resources_document_and_commands() {
     assert!(init["result"]["instructions"].as_str().unwrap().contains("doc_inspect"), "{init}");
     let r = c.ask(json!({"jsonrpc":"2.0","id":1,"method":"resources/list"})).await;
     let uris: Vec<&str> = r["result"]["resources"].as_array().unwrap().iter().filter_map(|x| x["uri"].as_str()).collect();
-    assert_eq!(uris, [DOCUMENT_URI, COMMANDS_URI], "{r}");
+    assert_eq!(uris, [DOCUMENT_URI, COMMANDS_URI, EDITORIAL_URI], "{r}");
     let r = c.ask(json!({"jsonrpc":"2.0","id":2,"method":"resources/read","params":{"uri":DOCUMENT_URI}})).await;
     assert_eq!(r["result"]["contents"][0]["mimeType"], "application/json", "{r}");
     let v: Value = serde_json::from_str(r["result"]["contents"][0]["text"].as_str().unwrap()).unwrap();
