@@ -601,7 +601,7 @@ impl Turn {
             if cancelled(p) {
                 return None;
             }
-            if live.fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| (n < WORKERS).then_some(n + 1)).is_ok() {
+            if live.try_update(Ordering::AcqRel, Ordering::Acquire, |n| (n < WORKERS).then_some(n + 1)).is_ok() {
                 return Some(Turn(live.clone()));
             }
             say(p, "Waiting for another analysis to finish".into());
