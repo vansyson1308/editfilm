@@ -593,6 +593,9 @@ impl MediaSource for UnsupportedAsSlate {
             r => r,
         }
     }
+    fn quick_time(&self, time: filmagic_time::Tick) -> Option<filmagic_time::Tick> {
+        self.inner.quick_time(time)
+    }
     fn audio(&self, start: i64, frames: usize, sample_rate: u32) -> filmagic_media::Result<AudioBuffer> {
         self.inner.audio(start, frames, sample_rate)
     }

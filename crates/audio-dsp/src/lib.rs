@@ -9,6 +9,7 @@
 //! * [`sync`] — offset between two recordings of one event (GCC-PHAT, sample-accurate).
 //! * [`resample`] — streaming, block-invariant rate conversion for playback on a device at another rate.
 //! * [`stretch`] — WSOLA time stretch that keeps the pitch (Speed/Duration ▸ Maintain Audio Pitch).
+//! * [`structure`] — pulse, bars, sections, energy and places to enter or leave a piece of music.
 //! * [`speech`] — a light, model-free speech detector (voicing + adaptive level + syllabic modulation).
 //! * [`channels`] — channel layouts, ITU-R BS.775 up/downmix, 5.1 mixdown types, the 5.1 panner.
 //!
@@ -38,6 +39,7 @@ pub mod resample;
 mod smooth;
 pub mod speech;
 pub mod stretch;
+pub mod structure;
 pub mod sync;
 
 pub use effects::{Category, EffectInfo, create_effect, effect_info, effects};
