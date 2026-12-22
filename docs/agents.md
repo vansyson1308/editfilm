@@ -513,6 +513,19 @@ command could not do. And read `pictureChange` after a command that alters the p
 means a viewer will not notice it. A region read off a rendered frame takes `"space":"frame"`
 when the clip is moved, zoomed or turned.
 
+### Creative requests: the editorial commands
+
+"Make a nice film of our trip" and "less cheesy" name no command. For these, start with
+`editorial.begin {"request": "<the person's words>"}` and follow the `next` of each reply; it leads
+through looking, selecting, planning, building, reviewing, revising and finishing.
+[editorial.md](editorial.md) has the whole way with an example, and the MCP resource
+`filmagic://editorial` a one-page playbook. Three things matter most:
+
+- Everything written down says how it is known. Frames are not sound, numbers are not feelings.
+- `editorial.status` tells a client that lost its context where the work stands; repeating
+  `editorial.apply` does not build twice.
+- Precise requests skip all of this: run the command they name.
+
 ### Recipes and the guide: a first draft in one command (#22)
 
 There are some 750 commands. Two commands keep an agent from getting lost in them.
@@ -659,7 +672,8 @@ driven one app can drive the others.
   JSON gets a `-32700` parse error (id `null`) and the server keeps serving. A command that panics is
   reported as `internal error: …`, and the session stays usable.
 - **Resources.** `filmagic://document` (the project tree and active sequence, as `doc_inspect`) and
-  `filmagic://commands` (the command catalog, as `command_list`), both `application/json`. For MCP
+  `filmagic://commands` (the command catalog, as `command_list`), both `application/json`, and
+  `filmagic://editorial` (how to edit with judgement, `text/markdown`). For MCP
   2026-07-28 clients such as current Claude Code, list and read results carry the `ttlMs` and
   `cacheScope` hints that revision requires.
 
