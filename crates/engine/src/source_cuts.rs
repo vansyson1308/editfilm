@@ -261,7 +261,8 @@ fn cuts_known(entry: &Entry, lo: i64, hi: i64) -> Vec<i64> {
 
 /// The frames to look at for `lo..=hi`: the range clamped to the media, and with its context.
 fn spans(m: &Media, lo: i64, hi: i64) -> Option<((i64, i64), (i64, i64))> {
-    let last = m.frames.checked_sub(1)?;
+    // media shorter than a frame has none, and `clamp` panics on bounds that cross
+    let last = m.frames.checked_sub(1).filter(|l| *l >= 0)?;
     let (lo, hi) = (lo.clamp(0, last), hi.clamp(0, last));
     (hi >= lo).then(|| ((lo, hi), (lo.saturating_sub(CONTEXT).max(0), hi.saturating_add(CONTEXT).min(last))))
 }
@@ -536,7 +537,7 @@ thread_local! {
 
 /// Whether the cut finder may run in the background here. The web build has no threads: there an
 /// edit or a board only says how to look for the cuts, and never decodes on the caller's thread.
-fn background_threads() -> bool {
+pub(crate) fn background_threads() -> bool {
     !cfg!(target_arch = "wasm32") && !NO_THREADS.with(std::cell::Cell::get)
 }
 

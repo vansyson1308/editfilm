@@ -28,7 +28,7 @@ mod sports;
 mod vertical;
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 use filmagic_project::{ClipId, ItemId, TrackItem, TrackKind};
 use filmagic_time::Tick;
@@ -468,6 +468,8 @@ pub(crate) struct Steps {
     pub warnings: Vec<String>,
     pub notes: Vec<String>,
     pub next: Vec<Value>,
+    /// The command that runs the steps, for its errors; empty: `recipes.run`.
+    pub by: &'static str,
 }
 
 /// What of a step's result goes in the report: the ids it made and its warnings, not its whole
@@ -516,8 +518,9 @@ impl Steps {
             }
             Err(e) => {
                 let n = self.list.len() + 1;
+                let by = if self.by.is_empty() { RUN } else { self.by };
                 Err(EngineError::Other(format!(
-                    "{RUN}: step {n} (`{id}`, {why}) failed: {e}. Nothing was changed: the draft is one undo step and was rolled back"
+                    "{by}: step {n} (`{id}`, {why}) failed: {e}. Nothing was changed: the draft is one undo step and was rolled back"
                 )))
             }
         }

@@ -981,6 +981,32 @@ fn place(s: &mut Session, p: &Value) -> Result<Value> {
     Ok(v)
 }
 
+/// Whether an installed pack has the item `asset` ("pack/item").
+pub(crate) fn known(s: &Session, asset: &str) -> bool {
+    split_ref(asset, "assets.place").is_ok_and(|(pack, id)| s.packs.index().is_ok_and(|ix| ix.item(pack, id).is_some()))
+}
+
+/// The project item for an installed asset, imported when the project does not have it yet, and
+/// its licence and credit line as the pack states them.
+pub(crate) fn import(s: &mut Session, asset: &str, cmd: &str) -> Result<(filmagic_project::ItemId, String, String)> {
+    let (pack, id) = split_ref(asset, cmd)?;
+    let ix = s.packs.index().map_err(err(cmd))?;
+    let entry = ix.item(pack, id).ok_or_else(|| bad(cmd, not_installed(pack, &ix)))?;
+    let path = local_file(s, pack, &entry.item, cmd)?.to_string_lossy().to_string();
+    let of = ix.pack(pack);
+    let licence = entry.item.license.clone().or_else(|| of.map(|p| p.license.clone())).unwrap_or_default();
+    let credit = entry.item.attribution.clone().or_else(|| of.and_then(|p| p.attribution.clone())).unwrap_or_default();
+    let item = match existing_item(s, &path) {
+        Some(i) => i,
+        None => {
+            let r = s.execute("file.import", json!({"paths": [path]}))?;
+            let first = r.get("items").and_then(Value::as_array).and_then(|a| a.first()).and_then(Value::as_u64);
+            filmagic_project::ItemId(first.ok_or_else(|| bad(cmd, format!("the asset `{asset}` did not import")))?)
+        }
+    };
+    Ok((item, licence, credit))
+}
+
 /// A project item that already holds `path` (placing an asset twice imports it once).
 fn existing_item(s: &Session, path: &str) -> Option<filmagic_project::ItemId> {
     s.project.items.values().find(|i| matches!(&i.kind, ItemKind::Media(m) if matches!(&m.media, MediaRef::File { path: p } if p == path))).map(|i| i.id)

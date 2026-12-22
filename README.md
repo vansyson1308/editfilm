@@ -47,8 +47,9 @@ Filmagic is a professional non-linear editor: familiar panels, workspaces, tools
 
 ## Edit by prompt
 
-Filmagic runs an **MCP server**. Connect Claude or any other agent and describe the edit; the agent makes it with the same commands the interface uses, looks at the result, and tells you what it changed. On top of the editor's ordinary commands there are two families made for this way of working ([docs/story-and-layers.md](docs/story-and-layers.md)):
+Filmagic runs an **MCP server**. Connect Claude or any other agent and describe the edit; the agent makes it with the same commands the interface uses, looks at the result, and tells you what it changed. On top of the editor's ordinary commands there are families made for this way of working ([docs/editorial.md](docs/editorial.md), [docs/story-and-layers.md](docs/story-and-layers.md)):
 
+- **Editing with intention.** Say *"make something nice out of our trip, not too much"* and `editorial.begin` leads the agent through it: look at the footage, write down what is there and how it is known, name and protect the moments that matter, plan shots that each have a reason, build them, criticise the cut and change only what was wrong. The notebook stays in the project, hand edits survive a revision, and what nobody watched or listened to is said.
 - **Layers inside a shot.** `layers.extract`, `layers.lift`, `layers.cleanPlate`, `layers.retime` and `layers.adjust` treat a region of a clip as a layer of its own: bring a figure closer or push it away, take a passer-by out of a locked-off shot, slow one half of the frame and leave the other at speed, lift a face out of the shade and touch nothing else. A region can be read straight off the rendered frame, and masks can follow their subject.
 - **Relight.** `color.relight` grades a shot toward the light of an hour of the day, or carries it from noon into the night across the clip.
 - **Story tools.** The ideas of Walter Murch's *In the Blink of an Eye*, measured: `story.rhythm` reads the cutting pace against blink rates, `story.cuts` weighs each cut on what can be measured of the six criteria (and leaves emotion and story, which outweigh the rest, to the editor), `story.blinkPoints` finds where a phrase or a movement completes, `story.splitEdit` makes an L or J cut, `story.board` shows the film as one frame per shot, and `story.shadowCut` with `story.compare` keep versions and say shot by shot what differs.
@@ -348,6 +349,7 @@ Japanese and other non-Latin text in the interface and in titles comes from an o
 
 | | |
 |---|---|
+| [docs/editorial.md](docs/editorial.md) | From a casual request to a finished film: brief, moments, plan, review, revision, with an example |
 | [docs/story-and-layers.md](docs/story-and-layers.md) | Editing by prompt: the commands that measure an edit (rhythm, cuts, blink points, the board) and work on part of a picture (layers, clean plates, relight) |
 | [docs/agents.md](docs/agents.md) | Driving the editor over MCP and the control channel |
 | [docs/control-protocol.md](docs/control-protocol.md) | Control-channel and MCP reference |

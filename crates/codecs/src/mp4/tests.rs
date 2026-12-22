@@ -515,3 +515,21 @@ fn rtmd_fields_reject_drop_frame_skipped_labels() {
     assert_eq!(df30(1, 0, 0), None);
     assert_eq!(df30(1, 0, 2), Some((0, 1, 0, 2, true)));
 }
+
+/// [`MediaSource::quick_time`]: the key frame at or before a time, whatever the time.
+#[test]
+fn the_frames_that_decode_on_their_own_are_known() {
+    let (w, h) = (64u32, 32u32);
+    let fr = filmagic_prores::Frame::new(w, h, filmagic_prores::ChromaFormat::Yuv422, 10, false);
+    let data = filmagic_prores::Encoder::new(filmagic_prores::Profile::Hq, w, h).encode(&fr).expect("encode");
+    let mut mux = Mp4Writer::new(std::io::Cursor::new(Vec::new()), WriterOptions::new(Brand::Mov)).expect("writer");
+    let t = mux.add_track(TrackConfig::new(SampleEntry::prores(FourCc(*b"apch"), w as u16, h as u16), 25)).expect("track");
+    for i in 0..60 {
+        mux.write_sample(t, WriteSample { data: &data, duration: 1, composition_offset: 0, is_sync: i % 25 == 0 }).expect("sample");
+    }
+    let s = Mp4Source::open("gop.mov", mux.finish().expect("finish").into_inner().into()).expect("open");
+    let key = |f: i64| s.quick_time(Tick::from_rational(f, 1, 25)).map(|k| k.to_rational_round(1, 25));
+    assert_eq!([key(-9), key(0), key(24), key(25), key(49), key(50), key(59)], [0, 0, 0, 25, 25, 50, 50].map(Some));
+    assert_eq!(s.quick_time(Tick(i64::MAX)).map(|k| k.to_rational_round(1, 25)), Some(50));
+    assert_eq!(s.quick_time(Tick(i64::MIN)), Some(Tick::ZERO));
+}

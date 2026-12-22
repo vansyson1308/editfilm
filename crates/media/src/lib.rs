@@ -223,6 +223,12 @@ pub trait MediaSource: Send + Sync {
     fn video_frame_unturned(&self, req: FrameRequest) -> Result<(Arc<VideoFrame>, u8)> {
         self.video_frame(req).map(|f| (f, 0))
     }
+    /// The latest time at or before `time` whose frame decodes on its own (a key frame), when the
+    /// source knows: whoever is free to choose which frame of a stretch to look at saves decoding
+    /// all those before it. `None`: unknown, or there is none.
+    fn quick_time(&self, _time: Tick) -> Option<Tick> {
+        None
+    }
     /// `frames` audio frames starting at sample index `start` (at `sample_rate`, media time).
     fn audio(&self, start: i64, frames: usize, sample_rate: u32) -> Result<AudioBuffer>;
     /// Like [`audio`](Self::audio) for audio stream `stream` (an index into

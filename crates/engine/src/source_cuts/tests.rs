@@ -546,3 +546,11 @@ fn no_job_id_is_worked_out_from_the_listed_jobs() {
         .collect();
     assert!(bad.is_empty(), "use Session::next_job_id: {bad:#?}");
 }
+
+/// A file with less than one frame of picture has no frames to look at; asking for some panicked.
+#[test]
+fn media_shorter_than_a_frame_has_nothing_to_look_at() {
+    let m = |frames| super::Media { root: ItemId(1), rate: filmagic_time::FrameRate::FPS_24, frames, key: String::new() };
+    assert_eq!(super::spans(&m(0), 0, 0), None);
+    assert_eq!(super::spans(&m(1), 0, 9), Some(((0, 0), (0, 0))));
+}
