@@ -280,6 +280,38 @@ fn ducking_takes_a_depth_and_follows_speech_not_room_tone() {
     }
 }
 
+/// Music gives way to named stretches whatever is detected in them, and to clips nobody has typed.
+#[test]
+fn ducking_leaves_room_for_named_stretches_and_untyped_speech() {
+    let dlg = add(&speech(10.0, SR, 0.4, |t| (2.0..4.0).contains(&t)), &noise(10.0, SR, 0.002, 11));
+    let music = add(&tone(10.0, SR, 220.0, 0.2), &tone(10.0, SR, 330.0, 0.1));
+    let (mut s, c, _) = session_with(&[(dlg, 0.0), (music, 0.0)]);
+    s.execute("essentialSound.setType", json!({"clips": [c[1].0], "type": "music"})).unwrap();
+    let mut regions = |mut p: Value| -> Vec<(f64, f64)> {
+        p["clips"] = json!([c[1].0]);
+        p["by"] = json!("speech");
+        let r = s.execute("essentialSound.generateDucking", p).unwrap();
+        r["clips"][0]["regions"].as_array().unwrap().iter().map(|x| (x[0].as_f64().unwrap(), x[1].as_f64().unwrap())).collect()
+    };
+    assert!(regions(json!({})).is_empty(), "an untyped clip does not duck music by default");
+    near(&regions(json!({"untyped": true})), &[(2.0, 4.0)], 0.08);
+    near(&regions(json!({"untyped": true, "spans": [[6.0, 7.5]]})), &[(2.0, 4.0), (6.0, 7.5)], 0.08);
+    near(&regions(json!({"spans": [[6.0, 7.5]]})), &[(6.0, 7.5)], 0.08);
+    for p in [
+        json!({"spans": 3}),
+        json!({"spans": [[2.0]]}),
+        json!({"spans": [[3.0, 1.0]]}),
+        json!({"spans": [[-1.0, 1.0]]}),
+        json!({"spans": [["a", "b"]]}),
+        json!({"untyped": 1}),
+    ] {
+        let mut q = p.clone();
+        q["clips"] = json!([c[1].0]);
+        let e = err(&mut s, "essentialSound.generateDucking", q);
+        assert!(e.contains("`spans`") || e.contains("`untyped`"), "{p}: {e}");
+    }
+}
+
 /// #15 (16): `mix.check` measures the music under the dialogue, where the dialogue speaks.
 #[test]
 fn mix_check_reports_music_under_dialogue() {

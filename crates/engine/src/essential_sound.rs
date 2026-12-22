@@ -481,6 +481,22 @@ fn trigger_envelope(triggers: &[&TrackItem], a0: i64, a1: i64, sr: u32, sources:
         .collect()
 }
 
+/// `spans`: stretches of the sequence, in seconds, that the music gives way to whatever is
+/// detected in them (a laugh, a silence that must be heard).
+fn spans_p(p: &Value, cmd: &str) -> Result<Vec<(f64, f64)>> {
+    let wrong = || bad(cmd, "`spans` must be a list of [fromSeconds, toSeconds], at most 1000");
+    let list = match p.get("spans") {
+        None | Some(Value::Null) => return Ok(Vec::new()),
+        Some(v) => v.as_array().filter(|a| a.len() <= 1000).ok_or_else(wrong)?,
+    };
+    list.iter()
+        .map(|v| {
+            let at = |i: usize| v.get(i).and_then(Value::as_f64).filter(|x| x.is_finite() && (0.0..=1.0e6).contains(x));
+            at(0).zip(at(1)).filter(|(a, b)| b > a).ok_or_else(wrong)
+        })
+        .collect()
+}
+
 fn generate_ducking(s: &mut Session, p: &Value) -> Result<Value> {
     let cmd = "essentialSound.generateDucking";
     let clips = targets(s, p);
@@ -501,6 +517,11 @@ fn generate_ducking(s: &mut Session, p: &Value) -> Result<Value> {
     if p.get("by").is_some_and(|v| !v.is_null() && !v.is_string()) {
         return Err(bad(cmd, "`by` must be \"speech\" or \"level\""));
     }
+    let held = spans_p(p, cmd)?;
+    let untyped = match p.get("untyped") {
+        None | Some(Value::Null) => false,
+        Some(v) => v.as_bool().ok_or_else(|| bad(cmd, "`untyped` must be true or false"))?,
+    };
     let seq = s.active_sequence().ok_or(EngineError::NoSequence)?;
     let sr = seq.settings.sample_rate.max(1);
     let provider = s.media.provider(s.project.clone(), s.services.clone());
@@ -516,7 +537,7 @@ fn generate_ducking(s: &mut Session, p: &Value) -> Result<Value> {
             .filter(|o| o.id != it.id && o.enabled && o.range().overlaps(&it.range()))
             .filter(|o| match o.essential.as_ref() {
                 Some(e) => !e.mute && d.against.contains(&e.kind),
-                None => d.against_untyped,
+                None => untyped || d.against_untyped,
             })
             .collect();
         let (a0, a1) = (it.start.to_units_floor(sr as i64), it.end().to_units_floor(sr as i64));
@@ -525,7 +546,7 @@ fn generate_ducking(s: &mut Session, p: &Value) -> Result<Value> {
         // speech by default when every trigger is Dialogue: room tone and noise in the dialogue
         // track then do not hold the music down
         let speech = by.unwrap_or(!triggers.is_empty() && triggers.iter().all(|t| t.essential.as_ref().is_some_and(|e| e.kind == AudioType::Dialogue)));
-        let abs: Vec<(f64, f64)> = if speech {
+        let mut abs: Vec<(f64, f64)> = if speech {
             let mut v: Vec<(f64, f64)> = Vec::new();
             for t in &triggers {
                 let Some(a) = crate::audio_check::clip_speech(
@@ -548,6 +569,8 @@ fn generate_ducking(s: &mut Session, p: &Value) -> Result<Value> {
             let regions = filmagic_audio_dsp::ducking::activity(&env, DUCK_HOP_S as f32, thr, DUCK_MIN_ON_S, DUCK_BRIDGE_S);
             regions.iter().map(|(x, y)| (start_s + x, start_s + y)).collect()
         };
+        abs.extend(held.iter().filter(|h| h.1 > start_s && h.0 < end_s));
+        abs.sort_by(|x, y| x.0.total_cmp(&y.0));
         let reduce = depth.map(|x| -x).unwrap_or(d.reduce_db);
         let lvl = it.effect("volume").and_then(|e| e.param("level"));
         let base = match lvl {
@@ -630,7 +653,7 @@ pub fn commands() -> Vec<CommandSpec> {
         spec(
             "essentialSound.generateDucking",
             "Generate Ducking Keyframes",
-            r#"{"clips":[id]?,"depthDb":0..40?,"by":"speech|level"?}"#,
+            r#"{"clips":[id]?,"depthDb":0..40?,"by":"speech|level"?,"untyped":bool=false (clips without an audio type trigger it too),"spans":[[fromSeconds,toSeconds]]? (stretches of the sequence it gives way to whatever is detected there: a laugh, a silence)}"#,
             has_seq,
             generate_ducking,
             true,
