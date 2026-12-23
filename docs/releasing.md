@@ -156,12 +156,18 @@ headless commands and the MCP server in the sandbox
 GitHub has no FreeBSD runners, so the `freebsd` job builds in a FreeBSD 14.3 VM
 ([vmactions/freebsd-vm](https://github.com/vmactions/freebsd-vm), pinned by commit) on
 `ubuntu-latest`. `packaging/freebsd/package.sh` builds both programs and packs a
-`/usr/local`-style tree as `filmagic-<v>-freebsd-x86_64.tar.gz`; install it with
-`tar -xzf filmagic-<v>-freebsd-x86_64.tar.gz --strip-components 1 -C /usr/local`. The build needs
-the packages listed in the job (winit/wgpu, GTK 3 for the file dialogs, fontconfig, and
-`alsa-lib` for audio through cpal). `.github/workflows/freebsd.yml` builds and packages the same
-way nightly, so a FreeBSD break shows up before a release. `package.sh --dry-run` checks the
-tree's layout with stub binaries on any OS (packaging-lint runs it).
+`/usr/local`-style tree as `filmagic-<v>-freebsd-x86_64.tar.gz`. The app links ALSA, which isn't
+in FreeBSD's base system, so users install that package first:
+
+```sh
+pkg install alsa-lib
+tar -xzf filmagic-<v>-freebsd-x86_64.tar.gz --strip-components 1 -C /usr/local
+```
+
+The build needs the packages listed in the job (winit/wgpu, GTK 3 for the file dialogs, fontconfig,
+and `alsa-lib` for audio through cpal). `.github/workflows/freebsd.yml` builds and packages the same
+way weekly and on pushes to `release`, so a FreeBSD break shows up before a release.
+`package.sh --dry-run` checks the tree's layout with stub binaries on any OS (packaging-lint runs it).
 
 ### Web
 

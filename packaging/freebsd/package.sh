@@ -5,7 +5,8 @@
 #       filmagic-<version>-freebsd-<arch>/{bin, share/applications, share/icons, share/mime,
 #       share/metainfo, share/doc/filmagic}
 #
-# Install by copying the tree's contents into /usr/local:
+# Install ALSA (the app links it) and copy the tree's contents into /usr/local:
+#   pkg install alsa-lib
 #   tar -xzf filmagic-<version>-freebsd-x86_64.tar.gz --strip-components 1 -C /usr/local
 #
 # Usage: packaging/freebsd/package.sh [--skip-build] [--dry-run]
