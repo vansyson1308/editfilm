@@ -5,9 +5,10 @@
 # golden-image tests need tools and a GPU the VM doesn't have.)
 name: FreeBSD
 
-# The VM build is slow, so it runs nightly on main and on pushes to `release`, not on every pull
-# request: a drifted dependency still shows up within a day, and always before a release ships.
+# The VM build is slow, so it runs weekly on main and on pushes to `release`, not on every pull
+# request: a drifted dependency still shows up within a week, and always before a release ships.
 # PRs that change the FreeBSD workflow or packaging itself still run it.
+# Nightly runs of an unchanged main mostly reported the VM or a FreeBSD mirror failing.
 on:
   push:
     branches: [release]
@@ -17,7 +18,7 @@ on:
       - packaging/freebsd/**
       - packaging/env.sh
   schedule:
-    - cron: "37 2 * * *"
+    - cron: "37 2 * * 1"
   workflow_dispatch:
 
 concurrency:
@@ -35,3 +36,10 @@ jobs:
       craft-fonts-ref: b076417b5880bd4154bd22f00695b1d28c6bea83
       skip-tests: true
       run-package-check: true
+      # What the packaged programs link outside FreeBSD's base system: ALSA, for audio through
+      # cpal. The package check installs these on a bare base system and fails if a library is
+      # still missing. Keep docs/releasing.md's `pkg install` line the same.
+      runtime-packages: alsa-lib
+      # Four rustc at once left the aarch64 runner unreachable three times in December, most
+      # likely out of memory: the VM has more memory than the runner, which swaps the rest.
+      build-jobs: 2
